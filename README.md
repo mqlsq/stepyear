@@ -22,11 +22,14 @@ No account, no sync, no telemetry. One file in, one report out.
 
 ## Install
 
+Not on PyPI yet — install straight from the repository:
+
 ```bash
-pipx install stepyear
+pipx install git+https://github.com/mqlsq/stepyear
 ```
 
-Or from source (no dependencies beyond the standard library):
+Or run it from a clone, with no install step and no dependencies beyond the
+standard library:
 
 ```bash
 git clone https://github.com/mqlsq/stepyear.git
@@ -148,6 +151,7 @@ projected   = (total / e) * D
 
 ## Roadmap
 
+- [ ] Publish to PyPI
 - [ ] `--week` / `--month` periods, not just years
 - [ ] Read Apple Health `export.xml` directly
 - [ ] A GitHub Action that updates a README badge
