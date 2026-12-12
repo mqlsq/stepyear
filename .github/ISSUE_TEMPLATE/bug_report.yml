@@ -1,0 +1,50 @@
+name: Bug report
+description: Something is wrong with the report, the parser, or the chart
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please search existing issues first. Do **not** paste your real step log —
+        a synthetic sample that reproduces the problem is enough.
+
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      placeholder: stepyear report -d steps.csv --year 2024 --as-of 2024-08-15
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect, and what happened instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: sample
+    attributes:
+      label: Minimal sample data
+      description: A few lines of CSV that reproduce it.
+      render: csv
+    validations:
+      required: false
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `stepyear --version`
+    validations:
+      required: true
+
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      description: Output of `python --version`
+    validations:
+      required: true
