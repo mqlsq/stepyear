@@ -75,14 +75,51 @@ class TestCli(unittest.TestCase):
             self.assertIn("wrote 2 days", err)
 
     def test_no_input_fails_clearly(self):
-        with self.assertRaises(SystemExit) as ctx:
-            run(["report"])
-        self.assertIn("no input", str(ctx.exception))
+        with tempfile.TemporaryDirectory() as tmp:
+            code, _, err = run(["report", "--db", str(Path(tmp) / "empty.db")])
+        self.assertEqual(code, 2)
+        self.assertIn("no data", err)
 
     def test_missing_file_fails_clearly(self):
-        with self.assertRaises(SystemExit) as ctx:
-            run(["report", "-d", "/nope/missing.csv"])
-        self.assertIn("file not found", str(ctx.exception))
+        code, _, err = run(["report", "-d", "/nope/missing.csv"])
+        self.assertEqual(code, 2)
+        self.assertIn("file not found", err)
+
+    def test_import_into_db_then_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "stepyear.db"
+            code, _, err = run(["import", str(FIXTURES / "steps.csv"), "--db", str(db)])
+            self.assertEqual(code, 0, err)
+            self.assertTrue(db.exists())
+
+            code, out, _ = run(
+                ["report", "--db", str(db), "--year", "2024", "--as-of", "2024-01-10"]
+            )
+            self.assertEqual(code, 0)
+            self.assertIn("110,920", out)
+
+    def test_import_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "stepyear.db"
+            run(["import", str(FIXTURES / "steps.csv"), "--db", str(db)])
+            _, _, err = run(["import", str(FIXTURES / "steps.csv"), "--db", str(db)])
+            self.assertIn("unchanged", err)
+
+            code, out, _ = run(
+                ["report", "--db", str(db), "--year", "2024", "--as-of", "2024-01-10"]
+            )
+            self.assertEqual(code, 0)
+            self.assertIn("110,920", out)
+
+    def test_import_dry_run_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            db = Path(tmp) / "stepyear.db"
+            code, out, _ = run(
+                ["import", str(FIXTURES / "steps.csv"), "--db", str(db), "--dry-run"]
+            )
+            self.assertEqual(code, 0)
+            self.assertIn("10 samples", out)
+            self.assertFalse(db.exists())
 
     def test_no_command_prints_help(self):
         code, out, _ = run([])

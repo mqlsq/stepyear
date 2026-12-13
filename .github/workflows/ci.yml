@@ -37,6 +37,10 @@ jobs:
           python -m stepyear demo --year 2024 --as-of 2024-08-15
           python -m stepyear report -d tests/fixtures/steps.csv \
             --year 2024 --as-of 2024-01-10 --format json
+          python -m stepyear import tests/fixtures/steps.csv --db "$RUNNER_TEMP/ci.db"
+          python -m stepyear report --db "$RUNNER_TEMP/ci.db" \
+            --year 2024 --as-of 2024-01-10
+          python -m stepyear doctor --db "$RUNNER_TEMP/ci.db"
 
   build:
     runs-on: ubuntu-latest

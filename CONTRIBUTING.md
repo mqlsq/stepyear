@@ -32,14 +32,32 @@ fix: handle leap day in required-per-day
 docs: explain imputation
 ```
 
-## Adding a data format
+## Layout
 
-`stepyear/parsers.py` dispatches on file extension. A new format needs:
+```text
+stepyear/domain/    data model and pace math, no I/O
+stepyear/sources/   one module per input format
+stepyear/store/     SQLite persistence
+stepyear/render.py  text, Markdown and JSON
+stepyear/chart.py   dependency-free SVG
+stepyear/cli.py     argument parsing and the commands
+```
 
-1. A `read_<format>(path) -> list[DayRecord]` function.
-2. A branch in `load()`.
-3. A fixture under `tests/fixtures/` and a test in `tests/test_parsers.py`.
-4. A row in the README data table.
+`stepyear.model` and `stepyear.pace` are shims for the old import paths; new
+code should use `stepyear.domain.*`.
+
+## Adding a data source
+
+A source yields `Sample` objects and does not touch SQLite. A new format needs:
+
+1. A class with `info: SourceInfo` and `samples() -> Iterator[Sample]`.
+2. A branch in `stepyear/sources/__init__.py:detect()`.
+3. A fixture built in the test (do not commit real health data) and a test in
+   `tests/test_<format>.py`.
+4. A row in the README source table.
+
+Normalise the source name with `canonical_source()`: deduplication depends on
+the same device arriving under the same name.
 
 ## Reporting bugs
 

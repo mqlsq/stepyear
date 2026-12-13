@@ -6,19 +6,17 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](pyproject.toml)
 
-<picture>
-  <source srcset="docs/demo.svg" type="image/svg+xml">
-  <img src="docs/demo.png" alt="stepyear report chart: cumulative steps against the yearly target line">
-</picture>
+<img src="docs/demo.svg" alt="stepyear report chart: cumulative steps against the yearly target line" width="760">
 
 A yearly step goal is not a number you check in December. It is a pace you live
-with in March. `stepyear` answers three questions from a log of daily counts:
+with in March. `stepyear` reads the step data your phone already recorded and
+answers three questions:
 
 - Am I ahead or behind **right now**?
 - At this rate, where do I **finish** the year?
 - What do I need **per day** for the rest of the year to still make it?
 
-No account, no sync, no telemetry. One file in, one report out.
+No account, no sync service, no telemetry. One export in, one report out.
 
 ## Install
 
@@ -39,85 +37,81 @@ python -m stepyear demo
 
 ## Quick start
 
+On the iPhone: **健康 → 头像 → 导出所有健康数据**, then save the ZIP wherever
+your Mac can read it (AirDrop, iCloud Drive, Downloads).
+
 ```bash
-stepyear demo                      # see what it does, with generated data
-stepyear report -d steps.csv       # your own data
-stepyear report -d steps.csv --chart year.svg
+stepyear import ~/Downloads/导出.zip     # 10 years of data, ~20s
+stepyear report                          # today's pace
+stepyear doctor                          # what was read, and what was deduped
 ```
 
 ```text
 stepyear · 2026 · goal 10,000/day
 
-  as of        2026-08-15  (day 227 of 365)
-  steps        2,170,618 recorded
-  est. total   2,403,562  (232,944 for 22 unlogged days)
-  target       2,270,000
-  pace         +133,562  (ahead)
-  average      10,588 / day
-  remaining    138 days
-  needed       9,032 / day
-  projected    3,864,759 by Dec 31
-  progress     [██████████████░░░░░░░░] 65.9%
-  coverage     205 / 227 days recorded
+  as of       2026-12-13  (day 347 of 365)
+  steps       2,307,322 recorded
+  target      3,470,000
+  pace        -1,162,678  (behind)
+  average     6,649 / day
+  remaining   18 days
+  needed      74,593 / day
+  projected   2,427,010 by Dec 31
+  progress    [██████████████░░░░░░░░] 63.2%
+  coverage    347 / 347 days recorded
 ```
 
-## Why not just count steps?
+## Where the data comes from
 
-Because "1,234,567 steps this year" is not actionable. It does not tell you
-whether to take the stairs tomorrow. Two derived numbers do:
+Apple 健康 is the hub. It already collects steps from the phone, the watch and
+any third-party app allowed to write to it, so `stepyear` only needs one input.
 
-| Number | Question it answers |
+| Source | How it reaches stepyear | Automatic |
+| --- | --- | --- |
+| iPhone / Apple Watch | Apple 健康, natively | — |
+| 华为运动健康 | 设置 → 隐私与安全性 → 运动与健身 → 健身跟踪, allow 健康; then in 健康 → 步数 → 数据源, put 华为运动健康 on top | yes, free |
+| 小米运动健康 / Zepp Life | App → 我的 → 三方数据管理 → 连接 Apple 健康 | yes, free |
+| Keep | not supported: it does not write daily steps to 健康 and has no public export | — |
+| Any CSV | `stepyear import steps.csv` | manual |
+
+The first import covers everything already in 健康, including years recorded
+before the third-party apps were connected.
+
+## Duplicate days
+
+The same walk is often recorded twice: once by the phone, once by the watch.
+Summing both inflates a real ten-year export by **53%**. `stepyear` therefore
+keeps the largest single source per day (`--dedupe max`), which is close to
+what the 健康 app itself shows. Two other rules are available:
+
+```bash
+stepyear import 导出.zip --dedupe priority   # trust order: Watch > iPhone > 华为 > 小米
+stepyear import 导出.zip --dedupe sum        # naive, for comparison only
+```
+
+`stepyear doctor` prints the per-source totals and how much was removed, so the
+number is auditable rather than magic.
+
+## Keeping it up to date
+
+The free path is an Apple Shortcut that writes raw samples to iCloud Drive, and
+a `launchd` job that runs `stepyear sync`. See
+[docs/automation.md](docs/automation.md). Re-importing the full export once a
+month also works and takes about twenty seconds.
+
+## Commands
+
+| Command | What it does |
 | --- | --- |
-| `pace` | Am I ahead or behind today? |
-| `needed` | What must tomorrow look like for the rest of the year? |
+| `stepyear report` | Pace report from the local database |
+| `stepyear import PATH...` | Read `Export.zip`, `export.xml`, shortcut JSON, CSV or legacy log |
+| `stepyear sync` | Import new JSON files from the inbox |
+| `stepyear doctor` | Coverage, sources, duplicate ratio, recent gaps |
+| `stepyear sources` | List the supported inputs |
+| `stepyear demo` | Run against generated data |
 
-`projected` answers the third: if nothing changes, where do I land on Dec 31.
-
-## Data
-
-### CSV
-
-The lingua franca — export from anywhere:
-
-```csv
-date,steps
-2026-01-01,10234
-2026-01-02,9871
-```
-
-Dates accept `YYYY-MM-DD`, `YYYY/MM/DD` or `YYYY.MM.DD`. The header is optional.
-
-### Legacy log
-
-`stepyear` also reads the plain-text log written by an earlier personal script
-(one `====`-delimited block per day):
-
-```text
-=============================
- 日期:2024年01月30日 22时40分
- [日步数统计]
-   今日步行 10901 步
-=============================
-```
-
-Convert a whole directory to CSV once:
-
-```bash
-stepyear import -l logs/2023/*.txt logs/2024/*.txt -o steps.csv
-```
-
-## Missing days
-
-A log is never complete. Treating an unlogged day as zero produces absurd
-advice ("walk 18,788 steps a day for the rest of the year"), so by default
-missing days are counted at your recorded average, and the report says how many
-were filled and at what value.
-
-Prefer the strict reading? Pass `--missing zero`.
-
-```bash
-stepyear report -d steps.csv --missing zero
-```
+`report` also accepts `--data/-d FILE` for a one-off CSV without touching the
+database.
 
 ## Output formats
 
@@ -128,10 +122,8 @@ stepyear report -d steps.csv --missing zero
 | `--format json` | scripts, dashboards, `jq` |
 | `--chart out.svg` | dependency-free SVG chart |
 
-Embed the table in a README and refresh it from a scheduled workflow:
-
 ```yaml
-- run: stepyear report -d steps.csv --format markdown >> $GITHUB_STEP_SUMMARY
+- run: stepyear report --format markdown >> $GITHUB_STEP_SUMMARY
 ```
 
 ## How the math works
@@ -146,16 +138,24 @@ needed      = (goal_total - total) / (D - e)
 projected   = (total / e) * D
 ```
 
-`total` is the recorded sum plus the imputation for unlogged days (0 when
+`total` is the deduped sum plus the imputation for unlogged days (0 when
 `--missing zero`). Everything else follows.
+
+## Privacy
+
+Everything stays on this Mac. The database lives in
+`~/Library/Application Support/stepyear/`, is created with mode 600, and is
+never uploaded. `stepyear import` reads the file you point it at and nothing
+else; there is no network code in the project.
 
 ## Roadmap
 
 - [ ] Publish to PyPI
 - [ ] `--week` / `--month` periods, not just years
-- [ ] Read Apple Health `export.xml` directly
+- [ ] Read distance, active energy and workouts from the same export
 - [ ] A GitHub Action that updates a README badge
 - [ ] Streaks and best/worst month
+- [ ] A local HTML report
 
 ## Contributing
 

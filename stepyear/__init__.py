@@ -9,5 +9,5 @@ do tomorrow.
 from stepyear.model import DayRecord, StepLog
 from stepyear.pace import Pace
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __all__ = ["DayRecord", "StepLog", "Pace", "__version__"]

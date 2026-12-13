@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "stepyear"
-version = "0.1.0"
+dynamic = ["version"]
 description = "Track a yearly step goal: current pace, year-end projection, and the daily average you still need."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -29,5 +29,8 @@ Homepage = "https://github.com/mqlsq/stepyear"
 Issues = "https://github.com/mqlsq/stepyear/issues"
 Changelog = "https://github.com/mqlsq/stepyear/blob/main/CHANGELOG.md"
 
-[tool.setuptools]
-packages = ["stepyear"]
+[tool.setuptools.packages.find]
+include = ["stepyear*"]
+
+[tool.setuptools.dynamic]
+version = { attr = "stepyear.__version__" }

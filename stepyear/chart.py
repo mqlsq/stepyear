@@ -124,7 +124,7 @@ def render_svg(log: StepLog, pace: Pace) -> str:
     # Actual cumulative line
     points = _cumulative(log, pace)
     if points:
-        coords = [(0.0, _y(0, max_y))]
+        coords = [(_x(0, days), _y(0, max_y))]
         coords += [(_x(i, days), _y(v, max_y)) for i, v in points]
         path = "M " + " L ".join(f"{x:.1f} {y:.1f}" for x, y in coords)
         area = path + f" L {coords[-1][0]:.1f} {_y(0, max_y):.1f} Z"

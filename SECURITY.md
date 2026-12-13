@@ -9,6 +9,9 @@ The realistic risks are therefore about data, not exploitation:
 
 - A step log is personal data. Do not paste real logs into issues.
 - The tool writes only to the paths you pass (`--chart`, `import --out`).
+- The SQLite database in `~/Library/Application Support/stepyear/` contains
+  every sample that was imported. Delete it with the file, and do not attach it
+  to an issue.
 
 ## Reporting
 
