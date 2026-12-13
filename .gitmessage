@@ -1,0 +1,33 @@
+
+# Subject on the line above: <type>(<scope>)!: <summary>
+#
+# Then a blank line, then why the change is needed, wrapped at 72 columns.
+# Skip the body when the subject already says everything.
+#
+# BREAKING CHANGE: what stops working, and how to migrate.
+# Closes #123
+# ---------------------------------------------------------------------------
+# type     feat      a new capability someone can use        -> minor
+#          fix       a bug fix                               -> patch
+#          perf      same behaviour, less time or memory     -> patch
+#          revert    undoing an earlier commit               -> patch
+#          refactor  restructuring, no behaviour change      -> none
+#          docs      README, docs/, docstrings               -> none
+#          test      tests and fixtures                      -> none
+#          build     pyproject.toml, packaging, version pins -> none
+#          ci        .github/, workflows, automation         -> none
+#          chore     housekeeping that fits nowhere else     -> none
+#          style     whitespace and formatting only          -> none
+#
+# scope    optional, one lowercase word: cli parsers pace model render chart
+#          tests docs ci deps. Omit it when the change spans the repository.
+#
+# subject  what changed, imperative, no trailing period, 72 characters or
+#          fewer. Chinese or English, one language per commit.
+#
+# footer   BREAKING CHANGE: <migration>, Closes #12, Refs #34
+#          A "!" after the type and a BREAKING CHANGE footer mean the same
+#          thing; either one makes the next release a major.
+#
+# Full rules: docs/commit-convention.md
+# Git strips every line starting with "#", so none of this reaches the commit.

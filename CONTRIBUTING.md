@@ -24,12 +24,21 @@ would like to keep it that way; a PR that adds one needs a good reason.
 
 ## Commit messages
 
-Conventional Commits:
+[Conventional Commits](https://www.conventionalcommits.org/), checked by
+`.githooks/commit-msg`. The types, the scopes and the subject rules live in
+[docs/commit-convention.md](docs/commit-convention.md); the short version:
 
 ```text
-feat: add --week period
-fix: handle leap day in required-per-day
-docs: explain imputation
+feat(cli): add --week period
+fix(pace): handle the leap day in required-per-day
+docs: explain how unlogged days are imputed
+```
+
+Turn the template and the hook on once per clone:
+
+```bash
+git config commit.template .gitmessage
+git config core.hooksPath .githooks
 ```
 
 ## Layout

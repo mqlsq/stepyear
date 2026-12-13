@@ -1,0 +1,142 @@
+#!/usr/bin/env python3
+"""commit-msg hook: check a message against docs/commit-convention.md.
+
+Git passes the path of the message file as argv[1]. Exit 1 rejects the commit.
+Only the standard library is used, and nothing outside the message file is read.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+TYPES = (
+    "feat",
+    "fix",
+    "perf",
+    "revert",
+    "refactor",
+    "docs",
+    "test",
+    "build",
+    "ci",
+    "chore",
+    "style",
+)
+
+MAX_HEADER = 72
+MAX_BODY = 72
+
+# <type>(<scope>)!: <subject>
+HEADER = re.compile(r"^(?P<type>[A-Za-z]+)(?:\((?P<scope>[^()]+)\))?(?P<breaking>!)?: (?P<subject>.*)$")
+# "feat(cli):" with nothing after the colon: a header with no summary.
+NO_SUMMARY = re.compile(r"^[A-Za-z]+(?:\([^()]+\))?!?:$")
+SCOPE = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+# Commits git writes itself, and rebase fixups: not ours to police.
+EXEMPT = re.compile(r"^(?:Merge |Revert |fixup!|squash!|amend!)")
+FOOTER = re.compile(r"^[A-Za-z][A-Za-z-]*: ")
+
+
+def read_message(path: Path) -> list[str]:
+    """Return the message without git's comment lines or surrounding blanks."""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    lines = [line.rstrip() for line in text.splitlines()]
+    lines = [line for line in lines if not line.startswith("#")]
+    while lines and not lines[0].strip():
+        lines.pop(0)
+    while lines and not lines[-1].strip():
+        lines.pop()
+    return lines
+
+
+def check(lines: list[str]) -> tuple[list[str], list[str]]:
+    """Return (errors, warnings) for an already stripped message."""
+    if not lines:
+        return ["the message is empty; write a subject line"], []
+
+    subject = lines[0]
+    if EXEMPT.match(subject):
+        return [], []
+
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    match = HEADER.match(subject)
+    if not match:
+        if NO_SUMMARY.match(subject):
+            return ["the summary after the colon is empty"], []
+        return [
+            f'subject must look like "type(scope): summary" — got {subject!r}',
+            f"types: {', '.join(TYPES)}",
+        ], []
+
+    kind = match.group("type")
+    scope = match.group("scope")
+    summary = match.group("subject")
+
+    if kind not in TYPES:
+        errors.append(f"unknown type {kind!r}; use one of: {', '.join(TYPES)}")
+    if scope is not None and not SCOPE.match(scope):
+        errors.append(
+            f"scope {scope!r} must be lowercase kebab-case, "
+            'e.g. "parsers" or "cli"'
+        )
+    if not summary.strip():
+        errors.append("the summary after the colon is empty")
+    elif summary.rstrip().endswith((".", "。")):
+        errors.append("drop the trailing period from the subject")
+    if len(subject) > MAX_HEADER:
+        errors.append(
+            f"the header is {len(subject)} characters; keep it at {MAX_HEADER} or fewer"
+        )
+
+    if len(lines) > 1:
+        if lines[1].strip():
+            errors.append("leave a blank line between the subject and the body")
+        for number, line in enumerate(lines[1:], start=2):
+            if line.lower().startswith("breaking change:") and not line.startswith(
+                "BREAKING CHANGE:"
+            ):
+                errors.append(f"line {number}: write BREAKING CHANGE in capitals")
+            if (
+                len(line) > MAX_BODY
+                and not FOOTER.match(line)
+                and "://" not in line
+            ):
+                warnings.append(
+                    f"line {number} is {len(line)} characters; wrap at {MAX_BODY}"
+                )
+
+    return errors, warnings
+
+
+def main(argv: list[str]) -> int:
+    if len(argv) < 2:
+        # Not invoked by git; nothing to validate.
+        return 0
+
+    path = Path(argv[1])
+    try:
+        lines = read_message(path)
+    except OSError as exc:
+        print(f"commit-msg: cannot read {path}: {exc}", file=sys.stderr)
+        return 1
+
+    errors, warnings = check(lines)
+    for warning in warnings:
+        print(f"commit-msg: warning: {warning}", file=sys.stderr)
+    if errors:
+        for error in errors:
+            print(f"commit-msg: {error}", file=sys.stderr)
+        print(
+            "commit-msg: see docs/commit-convention.md "
+            "(or `git commit --no-verify` to skip)",
+            file=sys.stderr,
+        )
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

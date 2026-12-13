@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Commit convention in [docs/commit-convention.md](docs/commit-convention.md),
+  a `.gitmessage` template, and a dependency-free `commit-msg` hook.
+
 ## [0.2.0] - 2026-12-13
 
 ### Added
